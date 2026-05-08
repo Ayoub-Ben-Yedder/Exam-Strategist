@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Exam Strategist - Smart Study Planning Tool</title>
+    <script src="https://unpkg.com/javascript-lp-solver/browser/bundle.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root{--bg:#ffffff;--card:#f8f9fa;--text:#000000;--muted:#666666;--accent:#000000;--border:#e0e0e0;--light-bg:#fafafa}
+        *{box-sizing:border-box}
+        html{scroll-behavior:smooth}
+        body { font-family: 'DM Sans', 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue'; background: var(--bg); color: var(--text); margin: 0; }
+        
+        /* Navigation */
+        nav { position: sticky; top: 0; background: var(--bg); border-bottom: 1px solid var(--border); padding: 16px 40px; z-index: 100; backdrop-filter: blur(10px); }
+        nav { display: flex; justify-content: space-between; align-items: center; max-width: 1200px; margin: 0 auto; flex-wrap: wrap; }
+        .logo { font-weight: 700; font-size: 20px; }
+        .nav-links { display: flex; gap: 32px; list-style: none; margin: 0; padding: 0; }
+        .nav-links a { color: var(--text); text-decoration: none; font-weight: 500; font-size: 14px; transition: color 0.2s; }
+        .nav-links a:hover { color: var(--accent); }
+        
+        /* Hero Section */
+        .hero { padding: 100px 40px; background: linear-gradient(135deg, #f8f9fa 0%, #ffffff 100%); text-align: center; }
+        .hero-content { max-width: 800px; margin: 0 auto; }
+        .hero h1 { font-size: 56px; font-weight: 700; margin: 0 0 16px 0; letter-spacing: -1px; }
+        .hero p { font-size: 20px; color: var(--muted); margin: 0 0 32px 0; line-height: 1.6; }
+        .cta-button { display: inline-block; background: var(--accent); color: white; padding: 14px 32px; border-radius: 8px; text-decoration: none; font-weight: 600; font-size: 16px; transition: all 0.2s; cursor: pointer; border: none; min-height: 44px; }
+        .cta-button:hover { background: #222222; transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+        
+        /* Sections */
+        section { padding: 80px 40px; max-width: 1200px; margin: 0 auto; }
+        section h2 { font-size: 40px; font-weight: 700; margin: 0 0 48px 0; text-align: center; }
+        
+        /* Features Grid */
+        .features-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 32px; margin-bottom: 48px; }
+        .feature-card { padding: 32px; background: var(--card); border: 1px solid var(--border); border-radius: 12px; transition: all 0.2s; }
+        .feature-card:hover { transform: translateY(-4px); box-shadow: 0 8px 24px rgba(0,0,0,0.08); }
+        .feature-icon { font-size: 40px; margin-bottom: 16px; }
+        .feature-card h3 { font-size: 18px; font-weight: 700; margin: 0 0 12px 0; }
+        .feature-card p { color: var(--muted); margin: 0; line-height: 1.6; font-size: 14px; }
+        
+        /* How It Works */
+        .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 24px; }
+        .step { text-align: center; }
+        .step-number { display: inline-flex; align-items: center; justify-content: center; width: 50px; height: 50px; background: var(--accent); color: white; border-radius: 50%; font-weight: 700; font-size: 20px; margin-bottom: 16px; }
+        .step h3 { font-size: 18px; font-weight: 700; margin: 12px 0; }
+        .step p { color: var(--muted); font-size: 14px; line-height: 1.6; }
+        
+        /* Example Section */
+        .example-box { background: var(--card); padding: 32px; border-radius: 12px; border: 1px solid var(--border); margin-bottom: 32px; }
+        .example-box h3 { margin-top: 0; font-size: 18px; font-weight: 700; }
+        .example-table { width: 100%; border-collapse: collapse; margin: 16px 0; font-size: 14px; }
+        .example-table th { background: rgba(0,0,0,0.03); padding: 12px; text-align: left; font-weight: 600; border-bottom: 2px solid var(--border); }
+        .example-table td { padding: 12px; border-bottom: 1px solid var(--border); }
+        .example-table tr:hover { background: rgba(0,0,0,0.02); }
+        
+        /* Calculator Card (Main Tool) */
+        .card { max-width: 900px; margin: 0 auto; background: var(--card); padding: 40px; border-radius: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); border: 1px solid var(--border);} 
+        h1 { color: var(--accent); text-align: left; margin: 0 0 4px 0; font-weight: 700; font-size: 32px; letter-spacing: -0.5px; }
+        .subtitle { color: var(--muted); font-size: 14px; margin-bottom: 24px; }
+        .top-row { display: flex; gap: 28px; align-items: flex-start; justify-content: space-between; margin-bottom: 28px; }
+        .top-left { flex: 1; }
+        .top-right { display: flex; gap: 12px; align-items: center; white-space: nowrap; }
+        .time-input-group { display: flex; gap: 10px; align-items: center; }
+        .time-label { font-size: 13px; font-weight: 600; color: var(--text); text-transform: uppercase; letter-spacing: 0.5px; }
+        
+        input[type=number], input[type=text] { background: var(--bg); border: 1.5px solid var(--border); color: var(--text); padding: 10px 12px; border-radius: 8px; min-width: 80px; font-family: inherit; font-size: 14px; transition: border-color 0.2s; min-height: 44px; }
+        input[type=number]:focus, input[type=text]:focus { outline: none; border-color: var(--accent); }
+        
+        .chapters { margin-top: 12px; display: grid; gap: 8px; }
+        .chapter-row { display: grid; grid-template-columns: 1fr 96px 96px 36px; gap: 12px; align-items: center; background: var(--bg); padding: 12px 14px; border-radius: 8px; border: 1px solid var(--border); transition: all 0.2s; }
+        .chapter-row:hover { background: rgba(0,0,0,0.02); border-color: var(--muted); }
+        .chapter-row strong { font-weight: 600; }
+        
+        .btn { padding: 10px 16px; border-radius: 8px; border: none; cursor: pointer; font-family: inherit; font-size: 14px; font-weight: 600; transition: all 0.2s; min-height: 44px; min-width: 44px; display: inline-flex; align-items: center; justify-content: center; }
+        .primary { background: var(--accent); color: white; }
+        .primary:hover { background: #222222; transform: translateY(-1px); box-shadow: 0 2px 8px rgba(0,0,0,0.12); }
+        .primary:active { transform: translateY(0); }
+        .ghost { background: transparent; border: 1.5px solid var(--border); color: var(--text); }
+        .ghost:hover { background: rgba(0,0,0,0.03); border-color: var(--accent); }
+        .ghost:active { background: rgba(0,0,0,0.05); }
+        .danger { background: transparent; color: var(--muted); border: none; font-size: 18px; padding: 6px 8px; cursor: pointer; transition: color 0.2s; }
+        .danger:hover { color: #cc0000; }
+        
+        #plan { margin-top: 28px; padding: 20px; background: rgba(0,0,0,0.02); border-left: 4px solid var(--accent); padding-left: 20px; display: none; border-radius: 8px; }
+        #plan h3 { margin: 0 0 16px 0; font-weight: 700; font-size: 16px; }
+        
+        table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+        th, td { padding: 12px 14px; text-align: left; border-bottom: 1px solid var(--border); font-size: 14px; }
+        th { font-weight: 600; background: rgba(0,0,0,0.03); color: var(--text); }
+        td { color: var(--text); }
+        
+        .chapter-header { display: grid; grid-template-columns: 1fr 96px 96px 36px; gap: 12px; align-items: center; padding: 8px 14px; margin-bottom: 12px; border-bottom: 2px solid var(--accent); }
+        .chapter-header-label { font-weight: 700; font-size: 12px; color: var(--text); text-transform: uppercase; letter-spacing: 1px; }
+        
+        .actions { display: flex; gap: 10px; }
+        .buttons-row { display: flex; gap: 12px; margin-top: 24px; }
+        .muted { color: var(--muted); font-size: 13px; }
+        
+        /* Footer */
+        footer { background: var(--card); border-top: 1px solid var(--border); padding: 40px; text-align: center; color: var(--muted); }
+        
+        /* Tablet (768px and below) */
+        @media (max-width: 768px) {
+            .hero { padding: 60px 24px; }
+            .hero h1 { font-size: 42px; }
+            .hero p { font-size: 18px; }
+            section { padding: 60px 24px; }
+            section h2 { font-size: 32px; }
+            .features-grid { grid-template-columns: 1fr; gap: 24px; }
+            .card { padding: 32px 24px; }
+            .chapter-row { grid-template-columns: 1fr 80px 80px 36px; gap: 10px; padding: 12px 12px; }
+            .top-row { flex-direction: column; gap: 16px; align-items: stretch; }
+            .time-input-group { flex-direction: column; align-items: flex-start; gap: 8px; width: 100%; }
+            input[type=number] { min-width: 100%; }
+            .buttons-row { flex-direction: column; }
+            .btn { width: 100%; }
+        }
+
+        /* Mobile (480px and below) */
+        @media (max-width: 480px) {
+            nav { padding: 12px 16px; flex-direction: column; gap: 12px; }
+            .logo { font-size: 18px; }
+            .nav-links { gap: 16px; flex-direction: column; }
+            .nav-links a { font-size: 13px; }
+            
+            .hero { padding: 40px 16px; text-align: center; }
+            .hero h1 { font-size: 28px; margin-bottom: 12px; }
+            .hero p { font-size: 14px; margin-bottom: 24px; }
+            .cta-button { padding: 12px 24px; font-size: 14px; }
+            
+            section { padding: 40px 16px; }
+            section h2 { font-size: 22px; margin-bottom: 32px; }
+            
+            .features-grid { gap: 16px; }
+            .feature-card { padding: 24px 16px; }
+            .feature-icon { font-size: 32px; }
+            .feature-card h3 { font-size: 16px; }
+            .feature-card p { font-size: 13px; }
+            
+            .steps { gap: 16px; }
+            .step-number { width: 40px; height: 40px; font-size: 18px; }
+            .step h3 { font-size: 16px; margin: 10px 0; }
+            .step p { font-size: 13px; }
+            
+            .example-box { padding: 20px 16px; margin-bottom: 20px; }
+            .example-box h3 { font-size: 16px; }
+            .example-table { font-size: 12px; margin: 12px 0; }
+            .example-table th, .example-table td { padding: 8px 6px; }
+            
+            .card { padding: 20px 16px; border-radius: 12px; }
+            h1 { font-size: 24px; margin-bottom: 4px; }
+            .subtitle { font-size: 12px; margin-bottom: 16px; }
+            .top-row { gap: 12px; }
+            .top-left { flex: 1; }
+            .time-label { font-size: 11px; }
+            
+            input[type=number], input[type=text] { padding: 10px; font-size: 13px; min-width: 100%; }
+            
+            .chapter-row { grid-template-columns: 1fr 60px 60px 28px; gap: 6px; padding: 10px 8px; }
+            .chapter-row strong { font-size: 13px; }
+            
+            .chapter-header { grid-template-columns: 1fr 60px 60px 28px; gap: 6px; padding: 6px 8px; }
+            .chapter-header-label { font-size: 10px; }
+            
+            .btn { padding: 12px 14px; font-size: 13px; min-height: 44px; }
+            .danger { font-size: 16px; padding: 4px 6px; }
+            
+            #plan { margin-top: 20px; padding: 16px; padding-left: 16px; }
+            #plan h3 { font-size: 14px; margin-bottom: 12px; }
+            
+            table { font-size: 12px; }
+            th, td { padding: 10px 8px; }
+            
+            footer { padding: 24px 16px; font-size: 12px; }
+        }
+
+        /* Extra small devices (320px and below) */
+        @media (max-width: 320px) {
+            .hero h1 { font-size: 22px; }
+            .hero p { font-size: 13px; }
+            .chapter-row { grid-template-columns: 1fr 50px 50px 24px; font-size: 12px; }
+            input[type=number], input[type=text] { padding: 8px; font-size: 12px; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- Navigation -->
+<nav>
+    <div class="logo">🎓 Exam Strategist</div>
+    <ul class="nav-links">
+        <li><a href="#how-it-works">How It Works</a></li>
+        <li><a href="#example">Example</a></li>
+        <li><a href="#calculator">Calculator</a></li>
+    </ul>
+</nav>
+
+<!-- Hero Section -->
+<section class="hero">
+    <div class="hero-content">
+        <h1>Master Your Study Time</h1>
+        <p>Optimize your exam preparation with intelligent study planning. Maximize your score by allocating time where it matters most.</p>
+        <a href="#calculator" class="cta-button">Try the Calculator</a>
+    </div>
+</section>
+
+<!-- Features Section -->
+<section id="features">
+    <h2>Why Exam Strategist?</h2>
+    <div class="features-grid">
+        <div class="feature-card">
+            <div class="feature-icon">⚡</div>
+            <h3>Smart Allocation</h3>
+            <p>Algorithm-powered optimization ensures every study hour counts toward your highest possible score.</p>
+        </div>
+        <div class="feature-card">
+            <div class="feature-icon">📊</div>
+            <h3>Data-Driven</h3>
+            <p>Set chapter weights based on exam importance and required mastery hours for precise planning.</p>
+        </div>
+        <div class="feature-card">
+            <div class="feature-icon">🎯</div>
+            <h3>Real-Time Results</h3>
+            <p>Instantly see your estimated score and study percentages for each chapter.</p>
+        </div>
+    </div>
+</section>
+
+<!-- How It Works Section -->
+<section id="how-it-works">
+    <h2>How It Works</h2>
+    <div class="steps">
+        <div class="step">
+            <div class="step-number">1</div>
+            <h3>Create Chapters</h3>
+            <p>Add your exam topics with point weights and hours needed to fully master each chapter.</p>
+        </div>
+        <div class="step">
+            <div class="step-number">2</div>
+            <h3>Set Your Time</h3>
+            <p>Enter your available study hours before the exam.</p>
+        </div>
+        <div class="step">
+            <div class="step-number">3</div>
+            <h3>Get Optimized Plan</h3>
+            <p>Our algorithm calculates the perfect study allocation to maximize your exam score.</p>
+        </div>
+        <div class="step">
+            <div class="step-number">4</div>
+            <h3>Study Smart</h3>
+            <p>Follow the recommended percentages and excel on exam day.</p>
+        </div>
+    </div>
+</section>
+
+<!-- Example Section -->
+<section id="example">
+    <h2>See It In Action</h2>
+    
+    <div class="example-box">
+        <h3>📚 Example: Chemistry Midterm</h3>
+        <p>Let's say you have 15 hours to study for your chemistry midterm. You need to cover three chapters with different exam weights:</p>
+        
+        <table class="example-table">
+            <tr>
+                <th>Chapter</th>
+                <th>Exam Weight</th>
+                <th>Hours to Master</th>
+            </tr>
+            <tr>
+                <td><strong>Organic Chemistry</strong></td>
+                <td>50 points</td>
+                <td>8 hours</td>
+            </tr>
+            <tr>
+                <td><strong>Inorganic Chemistry</strong></td>
+                <td>30 points</td>
+                <td>5 hours</td>
+            </tr>
+            <tr>
+                <td><strong>Lab Techniques</strong></td>
+                <td>20 points</td>
+                <td>4 hours</td>
+            </tr>
+        </table>
+        
+        <p><strong>Optimal Study Plan:</strong></p>
+        <table class="example-table">
+            <tr>
+                <th>Chapter</th>
+                <th>Study %</th>
+                <th>Hours Allocated</th>
+                <th>Expected Points</th>
+            </tr>
+            <tr>
+                <td><strong>Organic Chemistry</strong></td>
+                <td>100%</td>
+                <td>8.0 hours</td>
+                <td>50</td>
+            </tr>
+            <tr>
+                <td><strong>Inorganic Chemistry</strong></td>
+                <td>100%</td>
+                <td>5.0 hours</td>
+                <td>30</td>
+            </tr>
+            <tr>
+                <td><strong>Lab Techniques</strong></td>
+                <td>50%</td>
+                <td>2.0 hours</td>
+                <td>10</td>
+            </tr>
+        </table>
+        
+        <p style="margin-top: 16px; padding: 12px; background: rgba(0,0,0,0.03); border-radius: 6px;"><strong>✅ Estimated Score: 90 / 100 points (90%)</strong></p>
+        <p style="color: var(--muted); font-size: 13px;">The algorithm determined that fully mastering the higher-weighted chapters and partially covering Lab Techniques gives you the best possible outcome.</p>
+    </div>
+
+    <div class="example-box">
+        <h3>💡 The Math Behind It</h3>
+        <p>Our calculator uses linear programming (optimization algorithm) to solve this problem:</p>
+        <ul style="color: var(--muted); font-size: 14px; line-height: 1.8;">
+            <li><strong>Objective:</strong> Maximize total exam points</li>
+            <li><strong>Constraint:</strong> Total study hours ≤ available time</li>
+            <li><strong>Flexibility:</strong> Study 0-100% of each chapter</li>
+        </ul>
+        <p style="color: var(--muted); font-size: 13px;">This ensures your study allocation is mathematically optimal, not just a guess.</p>
+    </div>
+</section>
+
+<!-- Calculator Section -->
+<section id="calculator">
+    <div class="card">
+    <div class="top-row">
+        <div class="top-left">
+            <h1>🎓 Exam Strategist</h1>
+            <div class="subtitle">Optimize your study time to maximize exam performance</div>
+        </div>
+        <div class="top-right">
+            <div class="time-input-group">
+                <span class="time-label">Available Time (hours)</span>
+                <input type="number" id="totalTime" value="10" min="0" step="0.5">
+            </div>
+        </div>
+    </div>
+
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:20px;margin-bottom:12px">
+        <div class="muted" style="font-weight: 600; font-size: 15px; color: var(--text);">Chapters</div>
+        <div class="actions">
+            <button class="btn ghost" id="addChapter">+ Add Chapter</button>
+        </div>
+    </div>
+
+    <div class="chapter-header">
+        <div class="chapter-header-label">Name</div>
+        <div class="chapter-header-label">Weight (pts)</div>
+        <div class="chapter-header-label">Hours</div>
+        <div></div>
+    </div>
+
+    <div id="chapters" class="chapters"></div>
+
+    <div class="buttons-row">
+        <button class="btn primary" id="calcBtn">Calculate Optimal Plan</button>
+        <button class="btn ghost" id="resetBtn">Reset to Defaults</button>
+    </div>
+
+    <div id="plan">
+        <h3>Optimal Study Plan:</h3>
+        <div id="resultOutput"></div>
+    </div>
+    </div>
+</section>
+
+<!-- Footer -->
+<footer>
+    <p>&copy; 2026 Exam Strategist. Smart study planning for smarter students.</p>
+</footer>
+
+<script>
+    const defaultChapters = [
+        { name: 'Calculus', weight: 40, hours: 6 },
+        { name: 'Algebra', weight: 30, hours: 3 },
+        { name: 'Geometry', weight: 30, hours: 5 }
+    ];
+
+    function createChapterRow(ch, idx) {
+        const row = document.createElement('div');
+        row.className = 'chapter-row';
+
+        const name = document.createElement('input');
+        name.type = 'text';
+        name.value = ch.name || `Chapter ${idx+1}`;
+        name.dataset.field = 'name';
+
+        const weight = document.createElement('input');
+        weight.type = 'number';
+        weight.min = 0; weight.step = 1;
+        weight.value = ch.weight || 0;
+        weight.dataset.field = 'weight';
+
+        const hours = document.createElement('input');
+        hours.type = 'number';
+        hours.min = 0; hours.step = 0.25;
+        hours.value = ch.hours || 0;
+        hours.dataset.field = 'hours';
+
+        const remove = document.createElement('button');
+        remove.className = 'danger';
+        remove.innerHTML = '✕';
+        remove.title = 'Remove chapter';
+        remove.onclick = () => { row.remove(); };
+
+        row.appendChild(name);
+        row.appendChild(weight);
+        row.appendChild(hours);
+        row.appendChild(remove);
+        return row;
+    }
+
+    function renderChapters(list) {
+        const container = document.getElementById('chapters');
+        container.innerHTML = '';
+        list.forEach((ch, i) => container.appendChild(createChapterRow(ch,i)));
+    }
+
+    function readChaptersFromDOM() {
+        const rows = Array.from(document.querySelectorAll('.chapter-row'));
+        return rows.map(r => {
+            const inputs = r.querySelectorAll('input');
+            return {
+                name: inputs[0].value || 'Chapter',
+                weight: parseFloat(inputs[1].value) || 0,
+                hours: parseFloat(inputs[2].value) || 0
+            };
+        });
+    }
+
+    function buildModel(chapters, hoursAvailable) {
+        const model = { optimize: 'grade', opType: 'max', constraints: { time: { max: hoursAvailable } }, variables: {} };
+        chapters.forEach((ch, i) => {
+            const key = `ch${i}`;
+            model.variables[key] = { grade: ch.weight, time: ch.hours };
+            model.variables[key][key] = 1;
+            model.constraints[key] = { max: 1 };
+        });
+        return model;
+    }
+
+    function fallbackSimpleSolver(chapters, hoursAvailable) {
+        const result = {};
+        result.feasible = true;
+        let timeRemaining = hoursAvailable;
+        const sorted = chapters.map((ch, i) => ({ idx: `ch${i}`, name: ch.name, weight: ch.weight, hours: ch.hours, efficiency: ch.weight / (ch.hours || 1) }))
+            .sort((a, b) => b.efficiency - a.efficiency);
+        
+        let totalGrade = 0;
+        for (const ch of sorted) {
+            if (timeRemaining >= ch.hours) {
+                result[ch.idx] = 1;
+                totalGrade += ch.weight;
+                timeRemaining -= ch.hours;
+            } else if (timeRemaining > 0) {
+                result[ch.idx] = timeRemaining / ch.hours;
+                totalGrade += ch.weight * result[ch.idx];
+                timeRemaining = 0;
+                break;
+            } else {
+                result[ch.idx] = 0;
+            }
+        }
+        result.result = totalGrade;
+        result.bounded = true;
+        return result;
+    }
+
+    function ensureSolverLoaded() {
+        return new Promise((resolve) => {
+            if (typeof solver !== 'undefined') return resolve();
+            const urls = [
+                'https://unpkg.com/javascript-lp-solver@0.4.24/browser/bundle.js',
+                'https://cdn.jsdelivr.net/npm/javascript-lp-solver@0.4.24/browser/bundle.js',
+                'https://cdn.jsdelivr.net/npm/javascript-lp-solver/browser/bundle.js'
+            ];
+            let urlIdx = 0;
+            function tryLoad() {
+                if (urlIdx >= urls.length) return resolve();
+                const src = urls[urlIdx++];
+                const tag = document.createElement('script');
+                tag.src = src;
+                let loaded = false;
+                tag.onload = () => {
+                    loaded = true;
+                    if (typeof solver !== 'undefined') resolve();
+                    else setTimeout(() => { if (typeof solver !== 'undefined') resolve(); else tryLoad(); }, 100);
+                };
+                tag.onerror = () => { if (!loaded) tryLoad(); };
+                document.head.appendChild(tag);
+            }
+            tryLoad();
+        });
+    }
+
+    async function calculatePlan() {
+        await ensureSolverLoaded();
+        
+        const hours = parseFloat(document.getElementById('totalTime').value) || 0;
+        const chapters = readChaptersFromDOM();
+        const totalPossible = chapters.reduce((s,c)=>s+(c.weight||0),0) || 100;
+        const model = buildModel(chapters, hours);
+
+        let results;
+        try {
+            if (typeof solver !== 'undefined') {
+                results = solver.Solve(model);
+            } else {
+                results = fallbackSimpleSolver(chapters, hours);
+            }
+        } catch (e) {
+            const output = document.getElementById('resultOutput');
+            document.getElementById('plan').style.display = 'block';
+            output.innerHTML = '<div class="muted">❌ Solver error: '+escapeHtml(e.message || String(e))+'</div>';
+            return;
+        }
+
+        const output = document.getElementById('resultOutput');
+        document.getElementById('plan').style.display = 'block';
+
+        if (!results || !results.feasible) {
+            output.innerHTML = '<div class="muted">⚠️ No feasible plan found with current time and chapter requirements.</div>';
+            return;
+        }
+
+        let html = '<table><thead><tr><th>Chapter</th><th>Study %</th><th>Hours Spent</th><th>Weight</th></tr></thead><tbody>';
+        chapters.forEach((ch,i)=>{
+            const key = `ch${i}`;
+            const frac = (typeof results[key] !== 'undefined') ? results[key] : 0;
+            const pct = Math.min(Math.max(frac*100,0),100);
+            const spent = (ch.hours||0) * frac;
+            html += `<tr><td><strong>${escapeHtml(ch.name)}</strong></td><td>${pct.toFixed(0)}%</td><td>${spent.toFixed(2)}h</td><td>${(ch.weight||0)}</td></tr>`;
+        });
+        html += '</tbody></table>';
+
+        const estimatedPoints = results.result || 0;
+        const percentOfTotal = totalPossible ? (estimatedPoints/totalPossible)*100 : 0;
+        html += `<div style="margin-top:8px"><strong>✅ Estimated Points:</strong> ${estimatedPoints.toFixed(1)} / ${totalPossible} pts — <strong>${percentOfTotal.toFixed(1)}%</strong></div>`;
+        output.innerHTML = html;
+    }
+
+    function escapeHtml(unsafe) { return unsafe.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[c])); }
+
+    document.getElementById('addChapter').addEventListener('click', ()=>{
+        const container = document.getElementById('chapters');
+        container.appendChild(createChapterRow({name:'New Chapter',weight:10,hours:1}, container.children.length));
+    });
+
+    document.getElementById('calcBtn').addEventListener('click', calculatePlan);
+    document.getElementById('resetBtn').addEventListener('click', ()=>renderChapters(defaultChapters));
+
+    renderChapters(defaultChapters);
+</script>
+
+</body>
+</html>
